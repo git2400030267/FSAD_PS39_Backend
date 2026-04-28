@@ -1,17 +1,20 @@
 package com.klu.studentportfolio;
+import java.util.Optional;
+import org.springframework.http.ResponseEntity;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
-@CrossOrigin(origins = "*")
+
+
+@CrossOrigin(origins = "http://localhost:3000")
 public class AuthController {
 
     @Autowired
     private UserRepository userRepository;
 
-    // SIGNUP
     @PostMapping("/signup")
     public String signup(@RequestBody User user) {
 
@@ -19,23 +22,28 @@ public class AuthController {
             return "User already exists";
         }
 
+        user.setRole("STUDENT");
+
         userRepository.save(user);
 
         return "Signup successful";
     }
 
-    // LOGIN
     @PostMapping("/login")
-    public User login(@RequestBody User user) {
+    public ResponseEntity<?> login(@RequestBody User user) {
 
-        User existingUser = userRepository
-                .findByEmail(user.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        Optional<User> existingUser = userRepository.findByEmail(user.getEmail());
 
-        if (!existingUser.getPassword().equals(user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+        if (existingUser.isEmpty()) {
+            return ResponseEntity.badRequest().body("User not found");
         }
 
-        return existingUser;
+        User dbUser = existingUser.get();
+
+        if (!dbUser.getPassword().equals(user.getPassword())) {
+            return ResponseEntity.badRequest().body("Invalid password");
+        }
+
+        return ResponseEntity.ok(dbUser);
     }
 }
